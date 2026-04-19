@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MLP - Material de Estudo</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        background: #f9f9f7;
+        color: #1a1a18;
+        padding: 1.5rem;
+        max-width: 760px;
+        margin: 0 auto;
+      }
+      .tab-bar {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 1.5rem;
+        padding: 1rem 0 0;
+      }
+      .tab {
+        padding: 8px 18px;
+        border-radius: 8px;
+        border: 0.5px solid #ccc;
+        background: transparent;
+        font-size: 14px;
+        color: #555;
+        cursor: pointer;
+      }
+      .tab.active {
+        background: #ebebeb;
+        color: #1a1a18;
+        font-weight: 500;
+        border-color: #999;
+      }
+      .section {
+        display: none;
+      }
+      .section.active {
+        display: block;
+      }
+
+      .concept-card {
+        background: #fff;
+        border: 0.5px solid #ddd;
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 12px;
+      }
+      .concept-title {
+        font-size: 15px;
+        font-weight: 500;
+        color: #1a1a18;
+        margin-bottom: 6px;
+      }
+      .concept-body {
+        font-size: 14px;
+        color: #555;
+        line-height: 1.7;
+      }
+      .concept-body code {
+        font-family: monospace;
+        font-size: 13px;
+        background: #f0f0ee;
+        padding: 1px 5px;
+        border-radius: 4px;
+        color: #1a1a18;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+      }
+      .tag-teoria {
+        background: #e6f1fb;
+        color: #185fa5;
+      }
+      .tag-pratica {
+        background: #eaf3de;
+        color: #3b6d11;
+      }
+      .tag-mestrado {
+        background: #faeeda;
+        color: #854f0b;
+      }
+
+      .flash-container {
+        perspective: 1000px;
+        margin-bottom: 1.5rem;
+      }
+      .flash-inner {
+        position: relative;
+        width: 100%;
+        min-height: 160px;
+        transition: transform 0.5s;
+        transform-style: preserve-3d;
+        cursor: pointer;
+      }
+      .flash-inner.flipped {
+        transform: rotateY(180deg);
+      }
+      .flash-front,
+      .flash-back {
+        position: absolute;
+        width: 100%;
+        min-height: 160px;
+        backface-visibility: hidden;
+        border-radius: 12px;
+        border: 0.5px solid #ddd;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .flash-front {
+        background: #f4f4f2;
+      }
+      .flash-back {
+        background: #fff;
+        transform: rotateY(180deg);
+      }
+      .flash-q {
+        font-size: 16px;
+        font-weight: 500;
+        color: #1a1a18;
+        line-height: 1.5;
+      }
+      .flash-a {
+        font-size: 14px;
+        color: #555;
+        line-height: 1.7;
+      }
+      .flash-hint {
+        font-size: 12px;
+        color: #aaa;
+        margin-top: 12px;
+      }
+      .flash-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+      }
+      .flash-counter {
+        font-size: 13px;
+        color: #555;
+      }
+      .nav-btn {
+        padding: 6px 16px;
+        border-radius: 8px;
+        border: 0.5px solid #ccc;
+        background: transparent;
+        font-size: 13px;
+        color: #1a1a18;
+        cursor: pointer;
+      }
+      .nav-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      .quiz-card {
+        background: #fff;
+        border: 0.5px solid #ddd;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+      }
+      .quiz-q {
+        font-size: 15px;
+        font-weight: 500;
+        color: #1a1a18;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+      }
+      .quiz-options {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .quiz-option {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 0.5px solid #ccc;
+        font-size: 14px;
+        color: #1a1a18;
+        cursor: pointer;
+        text-align: left;
+        background: transparent;
+      }
+      .quiz-option:hover:not(:disabled) {
+        background: #f4f4f2;
+      }
+      .quiz-option.correct {
+        background: #eaf3de;
+        border-color: #639922;
+        color: #3b6d11;
+      }
+      .quiz-option.wrong {
+        background: #fcebeb;
+        border-color: #e24b4a;
+        color: #a32d2d;
+      }
+      .quiz-option.reveal {
+        background: #eaf3de;
+        border-color: #639922;
+        color: #3b6d11;
+        opacity: 0.6;
+      }
+      .quiz-feedback {
+        margin-top: 10px;
+        font-size: 13px;
+        line-height: 1.6;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #f4f4f2;
+        color: #555;
+      }
+      .score-bar {
+        background: #f4f4f2;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        gap: 1.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .score-num {
+        font-size: 28px;
+        font-weight: 500;
+        color: #1a1a18;
+      }
+      .score-label {
+        font-size: 13px;
+        color: #555;
+      }
+      .reset-btn {
+        margin-left: auto;
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 0.5px solid #ccc;
+        background: transparent;
+        font-size: 13px;
+        color: #1a1a18;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 style="font-size: 20px; font-weight: 500; margin-bottom: 4px">
+      MLP para series temporais
+    </h1>
+    <p style="font-size: 13px; color: #888; margin-bottom: 0">
+      Disciplina de Redes Neurais - Material de estudo
+    </p>
+
+    <div class="tab-bar">
+      <button class="tab active" onclick="switchTab('conteudo', this)">
+        Conteudo
+      </button>
+      <button class="tab" onclick="switchTab('flashcards', this)">
+        Flashcards
+      </button>
+      <button class="tab" onclick="switchTab('simulado', this)">
+        Simulado
+      </button>
+    </div>
+
+    <div id="conteudo" class="section active">
+      <div class="concept-card">
+        <span class="tag tag-teoria">teoria</span>
+        <div class="concept-title">O que e uma MLP</div>
+        <div class="concept-body">
+          Multilayer Perceptron e uma rede neural com camadas empilhadas:
+          entrada, uma ou mais camadas ocultas, e saida. Cada neuronio recebe
+          entradas, multiplica pelos pesos, soma o bias e passa por uma funcao
+          de ativacao. O aprendizado acontece ajustando os pesos via
+          backpropagation para minimizar o erro.
+        </div>
+      </div>
+      <div class="concept-card">
+        <span class="tag tag-pratica">pratica</span>
+        <div class="concept-title">Janela deslizante em series temporais</div>
+        <div class="concept-body">
+          MLP nao tem memoria nativa (diferente de LSTM). Para trabalhar com
+          series temporais, criamos features manualmente: os ultimos N dias
+          viram as entradas (X) e o dia seguinte e o alvo (y). Com janela=10:
+          <code>X[i] = serie[i-10:i]</code>, <code>y[i] = serie[i]</code>. Essa
+          transformacao converte o problema temporal em supervised learning
+          classico.
+        </div>
+      </div>
+      <div class="concept-card">
+        <span class="tag tag-teoria">teoria</span>
+        <div class="concept-title">ReLU vs Sigmoid nas camadas ocultas</div>
+        <div class="concept-body">
+          Sigmoid espreme valores entre 0 e 1, causando vanishing gradient em
+          redes profundas. ReLU (Rectified Linear Unit) retorna max(0, x):
+          simples, rapido, e nao satura para valores positivos. Em regressao,
+          camadas ocultas usam ReLU. A camada de saida nao usa ativacao porque
+          queremos um numero real sem restricao de escala.
+        </div>
+      </div>
+      <div class="concept-card">
+        <span class="tag tag-pratica">pratica</span>
+        <div class="concept-title">Por que normalizar os dados</div>
+        <div class="concept-body">
+          A MLP e sensivel a escala. Features em escalas diferentes (ex: consumo
+          800-1700 GWh) criam gradientes desbalanceados. O
+          <code>StandardScaler</code> transforma para media=0, desvio=1. Regra
+          critica: o scaler so pode ser fitado no conjunto de treino. Usar dados
+          de teste no fit e data leakage: voce contamina o modelo com informacao
+          do futuro.
+        </div>
+      </div>
+      <div class="concept-card">
+        <span class="tag tag-teoria">teoria</span>
+        <div class="concept-title">Data leakage em series temporais</div>
+        <div class="concept-body">
+          Em series temporais, o tempo define a ordem. Embaralhar (shuffle=True)
+          permite que o modelo treine com dados do futuro e teste no passado,
+          produzindo metricas artificialmente boas. Na pratica o modelo
+          falharia. Sempre use <code>shuffle=False</code> e divida
+          cronologicamente: os primeiros 80% para treino, os ultimos 20% para
+          teste.
+        </div>
+      </div>
+      <div class="concept-card">
+        <span class="tag tag-teoria">teoria</span>
+        <div class="concept-title">Curva de convergencia</div>
+        <div class="concept-body">
+          Grafico de loss por epoca para treino e validacao. Descida paralela =
+          modelo aprendendo e generalizando bem. Se o loss de treino cai mas o
+          de validacao sobe = overfitting. Se ambos caem lentamente = learning
+          rate baixo ou epochs insuficientes. Estabilizacao indica convergencia.
+        </div>
+      </div>
+      <div class="concept-card">
+        <span class="tag tag-mestrado">mestrado</span>
+        <div class="concept-title">MAE vs RMSE para demanda</div>
+        <div class="concept-body">
+          MAE (Mean Absolute Error) e a media dos erros absolutos: facil de
+          interpretar em unidades reais. RMSE penaliza erros grandes pelo
+          quadrado: util quando picos de erro sao criticos. Se RMSE for muito
+          maior que MAE, existem outliers ou eventos sazonais que o modelo nao
+          captura. No projeto: MAE 25 GWh sobre media de 1338 GWh = erro
+          relativo de 1.9%.
+        </div>
+      </div>
+      <div class="concept-card">
+        <span class="tag tag-mestrado">mestrado</span>
+        <div class="concept-title">Limitacoes da MLP em series temporais</div>
+        <div class="concept-body">
+          MLP nao captura dependencias de longo prazo sem janelas grandes. Nao
+          tem nocao de sazonalidade anual automaticamente. Eventos atipicos
+          (feriados, crises) quebram o padrao historico. Para avancar no
+          mestrado: LSTM captura sequencias longas, modelos hierarquicos agregam
+          multiplos niveis de granularidade simultaneamente.
+        </div>
+      </div>
+    </div>
+
+    <div id="flashcards" class="section">
+      <p style="font-size: 13px; color: #888; margin-bottom: 1rem">
+        Clique no card para ver a resposta.
+      </p>
+      <div class="flash-container">
+        <div class="flash-inner" id="flashcard" onclick="flipCard()">
+          <div class="flash-front">
+            <div class="flash-q" id="flash-q"></div>
+            <div class="flash-hint">clique para revelar</div>
+          </div>
+          <div class="flash-back">
+            <div class="flash-a" id="flash-a"></div>
+          </div>
+        </div>
+      </div>
+      <div class="flash-nav">
+        <button class="nav-btn" id="prev-btn" onclick="prevCard()">
+          Anterior
+        </button>
+        <span class="flash-counter" id="flash-counter"></span>
+        <button class="nav-btn" id="next-btn" onclick="nextCard()">
+          Proximo
+        </button>
+      </div>
+    </div>
+
+    <div id="simulado" class="section">
+      <div class="score-bar" id="score-bar" style="display: none">
+        <div>
+          <div class="score-num" id="score-val"></div>
+          <div class="score-label">acertos</div>
+        </div>
+        <div>
+          <div class="score-num" id="score-pct"></div>
+          <div class="score-label">de aproveitamento</div>
+        </div>
+        <button class="reset-btn" onclick="resetQuiz()">
+          Refazer simulado
+        </button>
+      </div>
+      <div id="quiz-container"></div>
+    </div>
+
+    <script>
+      const cards = [
+        {
+          q: "O que e uma janela deslizante em series temporais?",
+          a: "Transformacao que usa os ultimos N valores como features (X) e o proximo valor como alvo (y). Converte problema temporal em supervised learning classico para MLP.",
+        },
+        {
+          q: "Por que usar shuffle=False na divisao treino/teste de series temporais?",
+          a: "Para preservar a ordem cronologica. Embaralhar causaria data leakage: o modelo treinaria com dados do futuro e testaria no passado, produzindo metricas falsamente otimistas.",
+        },
+        {
+          q: "O que e data leakage e por que e critico?",
+          a: "Ocorre quando informacao do conjunto de teste contamina o treino. Em series temporais: usar dados futuros para normalizar ou treinar. O modelo parece bom mas falha em producao.",
+        },
+        {
+          q: "Por que o StandardScaler e fitado APENAS no conjunto de treino?",
+          a: "Porque fitar no dataset completo usa estatisticas do conjunto de teste, que representa o futuro. O scaler aprende media e desvio so do treino, depois transforma treino e teste com esses mesmos parametros.",
+        },
+        {
+          q: "Qual a diferenca entre MAE e RMSE?",
+          a: "MAE e a media dos erros absolutos, facil de interpretar. RMSE eleva ao quadrado antes de tirar a raiz, penalizando erros grandes. RMSE muito maior que MAE indica presenca de outliers ou picos nao capturados.",
+        },
+        {
+          q: "O que indica uma curva de convergencia com treino e validacao descendo juntos?",
+          a: "Que o modelo esta aprendendo e generalizando bem, sem overfitting. Se o treino desce e a validacao sobe, o modelo memorizou o treino mas nao generaliza.",
+        },
+        {
+          q: "Por que usar ReLU nas camadas ocultas em vez de Sigmoid para regressao?",
+          a: "Sigmoid comprime saida entre 0 e 1 e causa vanishing gradient. ReLU = max(0,x) e mais simples, rapido, nao satura para valores positivos e funciona melhor em regressao.",
+        },
+        {
+          q: "Por que a camada de saida da MLP de regressao nao tem funcao de ativacao?",
+          a: "Porque queremos prever um numero real sem restricao de escala. Sigmoid limitaria a saida entre 0 e 1. Sem ativacao, o neuronio retorna o valor linear diretamente.",
+        },
+        {
+          q: "O que significa RMSE ser quase o dobro do MAE no resultado do projeto?",
+          a: "Indica que existem alguns dias com erro bem acima da media, provavelmente fins de semana, feriados ou eventos atipicos que a janela de 10 dias nao consegue capturar.",
+        },
+        {
+          q: "Qual a principal limitacao da MLP em series temporais comparada a LSTM?",
+          a: "MLP nao tem memoria nativa. Dependencias de longo prazo precisam de janelas grandes manuais. LSTM possui celulas de memoria que capturam sequencias longas automaticamente.",
+        },
+        {
+          q: "Como calcular o erro relativo do modelo em contexto de demanda?",
+          a: "Dividir o MAE pela media da variavel alvo. No projeto: 25 GWh / 1338 GWh = 1.9%. Isso contextualiza o erro em relacao a magnitude real da demanda.",
+        },
+        {
+          q: "O que e MSE como funcao de loss e por que e usado em regressao?",
+          a: "Mean Squared Error: media dos quadrados dos erros. Penaliza erros grandes, e diferenciavel (necessario para backpropagation) e convexo, facilitando a otimizacao via gradiente descendente.",
+        },
+      ];
+
+      const questions = [
+        {
+          q: "Voce tem um dataset de series temporais. Ao fazer train_test_split, qual parametro e obrigatorio usar e por que?",
+          opts: [
+            "test_size=0.2, para garantir 80% de treino",
+            "shuffle=False, para preservar a ordem cronologica",
+            "random_state=42, para reproducibilidade",
+            "stratify=y, para balancear as classes",
+          ],
+          correct: 1,
+          feedback:
+            "Em series temporais a ordem importa. shuffle=False garante que o treino seja o passado e o teste seja o futuro, evitando data leakage.",
+        },
+        {
+          q: "Seu StandardScaler foi fitado no dataset completo (treino + teste). Qual problema isso causa?",
+          opts: [
+            "Nenhum, quanto mais dados melhor para o scaler",
+            "Data leakage: o scaler usou estatisticas do futuro para normalizar o passado",
+            "O modelo vai convergir mais rapido",
+            "O RMSE vai aumentar artificialmente",
+          ],
+          correct: 1,
+          feedback:
+            "Fitar o scaler no dataset completo usa media e desvio padrao que incluem o conjunto de teste, que representa dados futuros. O modelo aprende indiretamente sobre o futuro.",
+        },
+        {
+          q: "Uma MLP de regressao foi treinada por 100 epocas. O loss de treino e 0.08 e o de validacao e 0.07. O que isso indica?",
+          opts: [
+            "Overfitting grave, o modelo memorizou o treino",
+            "Underfitting, o modelo nao aprendeu nada",
+            "Boa generalizacao, sem sinal de overfitting",
+            "Erro no codigo, validacao nunca pode ser menor que treino",
+          ],
+          correct: 2,
+          feedback:
+            "Treino e validacao proximos e descendo juntos indicam boa generalizacao. Validacao levemente menor que treino pode ocorrer quando o conjunto de teste cai num periodo mais previsivel da serie.",
+        },
+        {
+          q: "Por que a camada de saida de uma MLP de regressao nao deve ter funcao de ativacao?",
+          opts: [
+            "Para economizar tempo de computacao",
+            "Porque ReLU e usada apenas em camadas ocultas",
+            "Para nao restringir a saida a um intervalo fixo como [0,1]",
+            "Porque o Keras nao suporta ativacao na camada de saida",
+          ],
+          correct: 2,
+          feedback:
+            "Sigmoid limitaria a saida a [0,1] e softmax a distribuicoes de probabilidade. Para prever valores reais como consumo em GWh, queremos saida irrestrita, ou seja, sem ativacao.",
+        },
+        {
+          q: "Qual e a principal diferenca entre MAE e RMSE como metricas de avaliacao?",
+          opts: [
+            "MAE e sempre maior que RMSE",
+            "RMSE penaliza erros grandes mais pesado por elevar ao quadrado",
+            "MAE e usado para classificacao e RMSE para regressao",
+            "Nao ha diferenca pratica entre eles",
+          ],
+          correct: 1,
+          feedback:
+            "RMSE calcula raiz da media dos quadrados dos erros. O quadrado amplifica erros grandes. Por isso RMSE muito maior que MAE indica presenca de outliers ou eventos atipicos no dataset.",
+        },
+        {
+          q: "Voce quer prever consumo de energia usando MLP. Seus dados tem consumo (sem NaN) e geracao solar (50% NaN). O que fazer?",
+          opts: [
+            "Remover todas as linhas com NaN",
+            "Usar apenas a coluna de consumo e criar janela temporal",
+            "Preencher NaN com a media da coluna",
+            "Usar solar como feature principal e consumo como auxiliar",
+          ],
+          correct: 1,
+          feedback:
+            "Com 50% de NaN em solar, perder metade do dataset ou imputar tantos valores distorceria muito. Usar apenas consumo com janela temporal e a abordagem mais limpa e honesta para o modelo.",
+        },
+        {
+          q: "O que significa janela=10 na criacao de features para MLP em serie temporal?",
+          opts: [
+            "O modelo sera treinado por 10 epocas",
+            "Cada amostra de entrada tem 10 features: os 10 dias anteriores",
+            "O batch size sera 10",
+            "O dataset sera dividido em 10 folds",
+          ],
+          correct: 1,
+          feedback:
+            "janela=10 define que X[i] contem os 10 valores anteriores da serie e y[i] e o valor seguinte. A MLP aprende o padrao nos ultimos 10 dias para prever o proximo.",
+        },
+        {
+          q: "Apos treinar sua MLP, voce precisa converter as predicoes de volta para GWh. Qual operacao usar?",
+          opts: [
+            "scaler.fit_transform(y_pred)",
+            "scaler.inverse_transform(y_pred)",
+            "scaler.transform(y_pred)",
+            "Multiplicar y_pred pelo desvio padrao original",
+          ],
+          correct: 1,
+          feedback:
+            "inverse_transform desfaz a normalizacao aplicando a transformacao inversa. Nunca use fit_transform nas predicoes, isso recalcularia os parametros do scaler.",
+        },
+      ];
+
+      let currentCard = 0;
+      let isFlipped = false;
+      let answers = new Array(questions.length).fill(null);
+      let quizRendered = false;
+
+      function switchTab(tab, el) {
+        document
+          .querySelectorAll(".section")
+          .forEach((s) => s.classList.remove("active"));
+        document
+          .querySelectorAll(".tab")
+          .forEach((t) => t.classList.remove("active"));
+        document.getElementById(tab).classList.add("active");
+        el.classList.add("active");
+        if (tab === "flashcards") renderFlash();
+        if (tab === "simulado" && !quizRendered) renderQuiz();
+      }
+
+      function renderFlash() {
+        document.getElementById("flash-q").textContent = cards[currentCard].q;
+        document.getElementById("flash-a").textContent = cards[currentCard].a;
+        document.getElementById("flash-counter").textContent =
+          currentCard + 1 + " / " + cards.length;
+        document.getElementById("prev-btn").disabled = currentCard === 0;
+        document.getElementById("next-btn").disabled =
+          currentCard === cards.length - 1;
+        document.getElementById("flashcard").classList.remove("flipped");
+        isFlipped = false;
+      }
+
+      function flipCard() {
+        isFlipped = !isFlipped;
+        document
+          .getElementById("flashcard")
+          .classList.toggle("flipped", isFlipped);
+      }
+
+      function prevCard() {
+        if (currentCard > 0) {
+          currentCard--;
+          renderFlash();
+        }
+      }
+      function nextCard() {
+        if (currentCard < cards.length - 1) {
+          currentCard++;
+          renderFlash();
+        }
+      }
+
+      function renderQuiz() {
+        quizRendered = true;
+        const container = document.getElementById("quiz-container");
+        container.innerHTML = questions
+          .map(
+            (q, qi) => `
+    <div class="quiz-card" id="qcard-${qi}">
+      <div class="quiz-q">${qi + 1}. ${q.q}</div>
+      <div class="quiz-options">
+        ${q.opts.map((opt, oi) => `<button class="quiz-option" id="opt-${qi}-${oi}" onclick="answer(${qi}, ${oi})">${opt}</button>`).join("")}
+      </div>
+      <div class="quiz-feedback" id="fb-${qi}" style="display:none"></div>
+    </div>
+  `,
+          )
+          .join("");
+      }
+
+      function answer(qi, oi) {
+        if (answers[qi] !== null) return;
+        answers[qi] = oi;
+        const q = questions[qi];
+        q.opts.forEach((_, i) => {
+          const btn = document.getElementById(`opt-${qi}-${i}`);
+          btn.disabled = true;
+          if (i === q.correct)
+            btn.classList.add(oi === q.correct ? "correct" : "reveal");
+          else if (i === oi) btn.classList.add("wrong");
+        });
+        const fb = document.getElementById(`fb-${qi}`);
+        fb.style.display = "block";
+        fb.textContent = q.feedback;
+        updateScore();
+      }
+
+      function updateScore() {
+        const answered = answers.filter((a) => a !== null).length;
+        if (answered < questions.length) return;
+        const correct = answers.filter(
+          (a, i) => a === questions[i].correct,
+        ).length;
+        const bar = document.getElementById("score-bar");
+        bar.style.display = "flex";
+        document.getElementById("score-val").textContent =
+          correct + "/" + questions.length;
+        document.getElementById("score-pct").textContent =
+          Math.round((correct / questions.length) * 100) + "%";
+      }
+
+      function resetQuiz() {
+        answers = new Array(questions.length).fill(null);
+        document.getElementById("score-bar").style.display = "none";
+        quizRendered = false;
+        renderQuiz();
+      }
+
+      renderFlash();
+    </script>
+  </body>
+</html>
